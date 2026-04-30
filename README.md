@@ -101,6 +101,7 @@ Before you begin, ensure you have the following installed:
 ```bash
 npm run dev
 ```
+Runs the server with `nodemon` for automatic reloads on changes.
 
 ### Production Mode
 ```bash
