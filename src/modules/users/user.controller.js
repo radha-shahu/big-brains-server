@@ -1,11 +1,17 @@
+const mongoose = require("mongoose");
 const userService = require("./user.service");
 const userValidation = require("./user.validation");
 const { asyncHandler } = require("../../middlewares/error.middleware");
+const { validateObjectId, validateNoQueryParams, validateNoUnknownFields } = require("../../utils/validation");
+const { ValidationError } = require("../../utils/errors");
 
-// @desc    Get all users
+// @desc    Get all users (Employee directory - read-only)
 // @route   GET /api/users
-// @access  Public
+// @access  Private (All authenticated users)
 const getUsers = asyncHandler(async (req, res) => {
+    // This endpoint doesn't accept query parameters
+    validateNoQueryParams(req.query, "GET /api/users");
+    
     const users = await userService.getAllUsers();
     res.status(200).json({
         status: "success",
@@ -18,9 +24,28 @@ const getUsers = asyncHandler(async (req, res) => {
 
 // @desc    Get single user
 // @route   GET /api/users/:id
-// @access  Public
+// @access  Private
 const getUser = asyncHandler(async (req, res) => {
-    const user = await userService.getUserById(req.params.id);
+    // Validate: must be either MongoDB ObjectId or employeeId format
+    const userId = req.params.id;
+    if (!userId || typeof userId !== "string") {
+        throw new ValidationError("User ID is required and must be a string");
+    }
+    
+    // Check if it's a valid ObjectId or employeeId format
+    const isObjectId = mongoose.Types.ObjectId.isValid(userId) && userId.length === 24;
+    const isEmployeeId = /^EMP-\d{4}-\d{4}$/.test(userId);
+    
+    if (!isObjectId && !isEmployeeId) {
+        throw new ValidationError(
+            `Invalid User ID: "${userId}". Must be a valid MongoDB ObjectId (24 hex characters) or employeeId (format: EMP-YYYY-XXXX)`
+        );
+    }
+    
+    // No query parameters allowed
+    validateNoQueryParams(req.query, "GET /api/users/:id");
+    
+    const user = await userService.getUserById(userId);
     res.status(200).json({
         status: "success",
         data: {
@@ -29,53 +54,38 @@ const getUser = asyncHandler(async (req, res) => {
     });
 });
 
-// @desc    Create user
-// @route   POST /api/users
-// @access  Public
-const createUser = asyncHandler(async (req, res) => {
-    userValidation.validateCreateUser(req.body);
-    const user = await userService.createUser(req.body);
-    res.status(201).json({
-        status: "success",
-        data: {
-            user,
-        },
-    });
-});
-
-// @desc    Update user
-// @route   PUT /api/users/:id
-// @access  Public
-const updateUser = asyncHandler(async (req, res) => {
-    userValidation.validateUpdateUser(req.body);
-    const user = await userService.updateUser(req.params.id, req.body);
-    res.status(200).json({
-        status: "success",
-        data: {
-            user,
-        },
-    });
-});
-
-// @desc    Delete user
-// @route   DELETE /api/users/:id
-// @access  Public
-const deleteUser = asyncHandler(async (req, res) => {
-    await userService.deleteUser(req.params.id);
-    res.status(204).json({
-        status: "success",
-        data: null,
-    });
-});
-
-// @desc    Get current user profile (protected route example)
-// @route   GET /api/users/me/profile
+// @desc    Get current user profile
+// @route   GET /api/users/me
 // @access  Private
 const getMyProfile = asyncHandler(async (req, res) => {
-    // req.user is set by protect middleware
-    const user = await userService.getUserById(req.user._id);
+    // No query parameters allowed
+    validateNoQueryParams(req.query, "GET /api/users/me");
+    
+    const user = await userService.getMyProfile(req.user._id);
     res.status(200).json({
         status: "success",
+        data: {
+            user,
+        },
+    });
+});
+
+// @desc    Update own profile (restricted fields only)
+// @route   PATCH /api/users/me
+// @access  Private
+const updateMyProfile = asyncHandler(async (req, res) => {
+    const allowedFields = ["firstName", "lastName", "email", "phone", "skills"];
+    
+    // Validate request body
+    userValidation.validateUpdateMyProfile(req.body);
+    
+    // Validate no unknown fields
+    validateNoUnknownFields(req.body, allowedFields, "PATCH /api/users/me");
+    
+    const user = await userService.updateMyProfile(req.user._id, req.body);
+    res.status(200).json({
+        status: "success",
+        message: "Profile updated successfully",
         data: {
             user,
         },
@@ -85,9 +95,6 @@ const getMyProfile = asyncHandler(async (req, res) => {
 module.exports = {
     getUsers,
     getUser,
-    createUser,
-    updateUser,
-    deleteUser,
     getMyProfile,
+    updateMyProfile,
 };
-
