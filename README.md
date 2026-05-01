@@ -37,6 +37,13 @@ A comprehensive Node.js/Express REST API server for employee and project managem
   - View all projects (read-only)
   - View project details
 
+### Ecommerce Merchandise Service
+- Separate ecommerce MongoDB database connection
+- Public product discovery with search, category, size, color, stock-status filters
+- Sorting by price, newest, or popularity
+- Product detail pages with images, pricing, descriptions, variants, and stock indicators
+- Admin-only product catalog create/update endpoints
+
 ### Security Features
 - Backend-enforced field restrictions
 - Account status validation on login
@@ -69,15 +76,19 @@ Before you begin, ensure you have the following installed:
    ```bash
    cp .env.example .env
    ```
+
+   `.env.example` is only a template and is not loaded by the app. The app loads `.env` through `dotenv`. Values in `.env` override the defaults defined in `src/config/env.js`; if `.env` is missing or a variable is omitted, the code defaults are used.
    
    Or create a `.env` file manually with the following content:
    ```env
    # Server Configuration
    PORT=3000
    NODE_ENV=development
+   CORS_ORIGINS=http://localhost:4200,http://localhost:5173,http://localhost:3000
 
    # MongoDB Configuration
    MONGODB_URI=mongodb://127.0.0.1:27017/userdb
+   ECOMMERCE_MONGODB_URI=mongodb://127.0.0.1:27017/ecommercedb
 
    # JWT Configuration
    JWT_SECRET=your-super-secret-key-change-this-in-production
@@ -86,6 +97,8 @@ Before you begin, ensure you have the following installed:
 
 4. **Configure environment variables**
    - Update `MONGODB_URI` with your MongoDB connection string
+   - Update `ECOMMERCE_MONGODB_URI` if the ecommerce database should use a different MongoDB connection
+   - Update `CORS_ORIGINS` with comma-separated frontend origins if your app runs on different ports
    - Set a strong, random `JWT_SECRET` (use a secure random string generator)
    - Adjust `PORT` if needed (default: 3000)
 
@@ -93,6 +106,38 @@ Before you begin, ensure you have the following installed:
    ```bash
    # If using local MongoDB
    mongod
+   ```
+
+   To check whether MongoDB is already running locally:
+   ```bash
+   lsof -i :27017
+   ```
+
+   Or check for the MongoDB process:
+   ```bash
+   ps aux | grep mongod
+   ```
+
+   You can also test a direct shell connection:
+   ```bash
+   mongosh
+   ```
+
+   If MongoDB was installed with Homebrew on macOS:
+   ```bash
+   brew services list
+   brew services start mongodb-community
+   ```
+
+   To stop MongoDB when it was started with Homebrew:
+   ```bash
+   brew services stop mongodb-community
+   ```
+
+   If MongoDB was started manually with `mongod`, stop it with `Ctrl + C` in that terminal. If you need to stop a process listening on port `27017`:
+   ```bash
+   lsof -ti :27017
+   kill <PID>
    ```
 
 ## 🚀 Running the Project
@@ -103,15 +148,24 @@ npm run dev
 ```
 Runs the server with `nodemon` for automatic reloads on changes.
 
+Stop the development server with `Ctrl + C` in the terminal where it is running.
+
 ### Production Mode
 ```bash
 npm start
+```
+
+Stop the production server with `Ctrl + C` in the terminal where it is running. If you need to stop a process listening on port `3000`:
+```bash
+lsof -ti :3000
+kill <PID>
 ```
 
 The server will start on `http://localhost:3000` (or the port specified in `.env`).
 
 ### Health Check
 Visit `http://localhost:3000/api` to verify the server is running.
+Visit `http://localhost:3000/api/ecommerce` to verify the ecommerce service is running.
 
 ## 👤 Creating the First Admin User
 
@@ -583,4 +637,3 @@ For issues or questions:
 ---
 
 **Built with ❤️ for scalable and secure employee management**
-

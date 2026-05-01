@@ -4,11 +4,14 @@ const userRoutes = require("./modules/users/user.routes");
 const projectRoutes = require("./modules/projects/project.routes");
 const adminUserRoutes = require("./modules/admin/admin.user.routes");
 const adminProjectRoutes = require("./modules/admin/admin.project.routes");
+const ecommerceRoutes = require("./ecommerce/routes/ecommerce.routes");
+const corsMiddleware = require("./middlewares/cors.middleware");
 const { errorHandler, notFoundHandler } = require("./middlewares/error.middleware");
 
 const app = express();
 
 // Middleware
+app.use(corsMiddleware);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
@@ -27,6 +30,7 @@ app.use("/api/users", userRoutes);
 app.use("/api/projects", projectRoutes);
 app.use("/api/admin/users", adminUserRoutes);
 app.use("/api/admin/projects", adminProjectRoutes);
+app.use("/api/ecommerce", ecommerceRoutes);
 
 // 404 Handler - must be after all routes
 app.use(notFoundHandler);
@@ -35,4 +39,3 @@ app.use(notFoundHandler);
 app.use(errorHandler);
 
 module.exports = app;
-

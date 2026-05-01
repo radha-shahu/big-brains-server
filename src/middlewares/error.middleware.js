@@ -1,4 +1,4 @@
-const { AppError } = require("../utils/errors");
+const { AppError, ERROR_CODES } = require("../utils/errors");
 
 // Handle Mongoose validation errors
 const handleValidationError = (err) => {
@@ -7,6 +7,7 @@ const handleValidationError = (err) => {
     return {
         statusCode: 422,
         message,
+        errorCode: ERROR_CODES.VALIDATION_ERROR,
     };
 };
 
@@ -17,6 +18,7 @@ const handleDuplicateKeyError = (err) => {
     return {
         statusCode: 409,
         message,
+        errorCode: ERROR_CODES.CONFLICT,
     };
 };
 
@@ -26,7 +28,16 @@ const handleCastError = (err) => {
     return {
         statusCode: 400,
         message,
+        errorCode: ERROR_CODES.BAD_REQUEST,
     };
+};
+
+const markAsOperational = (err, error) => {
+    err.statusCode = error.statusCode;
+    err.status = `${error.statusCode}`.startsWith("4") ? "fail" : "error";
+    err.message = error.message;
+    err.errorCode = error.errorCode;
+    err.isOperational = true;
 };
 
 // Global error handling middleware
@@ -37,20 +48,17 @@ const errorHandler = (err, req, res, next) => {
     // Handle known errors
     if (err.name === "ValidationError") {
         const error = handleValidationError(err);
-        err.statusCode = error.statusCode;
-        err.message = error.message;
+        markAsOperational(err, error);
     }
 
     if (err.code === 11000) {
         const error = handleDuplicateKeyError(err);
-        err.statusCode = error.statusCode;
-        err.message = error.message;
+        markAsOperational(err, error);
     }
 
     if (err.name === "CastError") {
         const error = handleCastError(err);
-        err.statusCode = error.statusCode;
-        err.message = error.message;
+        markAsOperational(err, error);
     }
 
     // Send error response
@@ -91,4 +99,3 @@ module.exports = {
     asyncHandler,
     notFoundHandler,
 };
-

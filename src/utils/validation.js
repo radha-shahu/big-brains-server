@@ -61,6 +61,7 @@ const validateNoUnknownFields = (body, allowedFields, endpointName = "This endpo
 
 module.exports = {
     validateObjectId,
+    isObjectId,
     validateNoQueryParams,
     validateNoUnknownFields,
 };

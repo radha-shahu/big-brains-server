@@ -1,4 +1,4 @@
-const { UnauthorizedError, ForbiddenError } = require("../utils/errors");
+const { ERROR_CODES, UnauthorizedError, ForbiddenError } = require("../utils/errors");
 const { verifyToken } = require("../utils/jwt");
 const User = require("../modules/users/user.model");
 const { asyncHandler } = require("./error.middleware");
@@ -32,7 +32,7 @@ const protect = asyncHandler(async (req, res, next) => {
 
     // 4) Check if user is active
     if (!user.isActive) {
-        throw new UnauthorizedError("ACCOUNT_DISABLED");
+        throw new UnauthorizedError("Your account has been disabled. Please contact administrator.", ERROR_CODES.ACCOUNT_DISABLED);
     }
 
     // 5) Grant access to protected route
@@ -67,4 +67,3 @@ module.exports = {
     requireAdmin,
     requireAdminOrManager,
 };
-
